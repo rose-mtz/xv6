@@ -60,6 +60,26 @@ main(int argc, char *argv[])
 void
 memdump(char *fmt, char *data)
 {
-  // Your code here.
-
+  for (; *fmt != '\0'; fmt++)
+  {
+    if (*fmt == 'i'){
+      printf("%d\n", *((int*) data));
+      data += sizeof(int);
+    } else if (*fmt == 'p'){
+      printf("%lx\n", *((long int*) data));
+      data += sizeof(long int);
+    } else if (*fmt == 'h'){
+      printf("%d\n", *((short int*) data));
+      data += sizeof(short int);
+    } else if (*fmt == 'c'){
+      printf("%c\n", *data);
+      data += sizeof(char);
+    } else if (*fmt == 's'){
+      printf("%s\n", *((char **) data));
+      data += sizeof(char *);
+    } else if (*fmt == 'S'){
+      printf("%s\n", data);
+      return;
+    }
+  }
 }

@@ -46,7 +46,10 @@ find(const char* name, const char* dir)
         }
     }
 
-    if (chdir("..") == -1) fprintf(2, "error: couldn't chdir to ..\n");
+    if (chdir("..") == -1) {
+        fprintf(2, "error: couldn't chdir to ..\n");
+        exit(1);
+    }
     close(fd);
     return;
 }

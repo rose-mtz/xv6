@@ -11,7 +11,7 @@ void
 find(const char* name, const char* dir)
 {
     int stack[MAX_STACK_SIZE], top = -1, fd;
-    char pathname[MAX_PATHNAME_SIZE], *p = pathname;
+    char pathname[MAX_PATHNAME_SIZE], *p = pathname, *prev_p = pathname;
     struct stat st;
     struct dirent de;
 
@@ -30,55 +30,61 @@ find(const char* name, const char* dir)
     }
     stack[++top] = fd;
 
-    if (strlen(dir) + 2 > MAX_PATHNAME_SIZE) {
+    if (strlen(dir) + 1 > MAX_PATHNAME_SIZE) {
         fprintf(2, "error: starting directory pathname is too long\n");
         exit(1);
     }
-    memmove(p, dir, strlen(dir));
-    p += strlen(dir);
-    if (p[-1] != '/') *p++ = '/';
-    *p = '\0';
+    memmove(pathname, dir, strlen(dir));
+    for (p += strlen(dir), *p = '\0'; p > pathname + 1 && p[-1] == '/'; *--p = '\0');
 
     while (top >= 0) {
-        if (read(stack[top], &de, sizeof(de)) == sizeof(de)) { 
+        if (read(stack[top], &de, sizeof(de)) == sizeof(de)) {
             if (de.name[0] == '.' || de.inum == 0) continue;
 
             char de_name[DIRSIZ + 1];
             memmove(de_name, de.name, DIRSIZ);
             de_name[DIRSIZ] = '\0';
 
-            if (MAX_PATHNAME_SIZE - (p - pathname) - 2 < strlen(de_name)) {
+            if (MAX_PATHNAME_SIZE - (p - pathname) < strlen(de_name) + 2) {
                 fprintf(2, "error: directory pathname too long\n");
                 exit(1);
             }
 
+            prev_p = p;
+            if (p[-1] != '/') {
+                *p++ = '/';
+            }
             strcpy(p, de_name);
-            p[strlen(de_name)] = '\0';
+            p += strlen(de_name);
+            *p = '\0';
 
             if (strcmp(de_name, name) == 0) {
                 printf("%s\n", pathname);
             }
 
-            fd = open(pathname, O_RDONLY);
-            if (fd == -1 || fstat(fd, &st) == -1 || st.type != T_DIR) {
-                close(fd);
+            if ((fd = open(pathname, O_RDONLY)) == -1 || fstat(fd, &st) == -1) {
+                fprintf(2, "error: couldn't open or stat: %s\n", pathname);
+                if (fd != -1) close(fd);
+                p = prev_p;
                 *p = '\0';
-                continue;
             }
-
-            p += strlen(de_name);
-            *p++ = '/';
-            *p = '\0';
-
-            if (top + 1 >= MAX_STACK_SIZE) {
-                fprintf(2, "error: exceeded max dept size\n");
-                exit(1);
+            else if (st.type == T_DIR) {
+                if (top + 1 >= MAX_STACK_SIZE) {
+                    fprintf(2, "error: exceeded max depth\n");
+                    exit(1);
+                }
+                stack[++top] = fd;
+            } else {
+                close(fd);
+                p = prev_p;
+                *p = '\0';
             }
-            stack[++top] = fd;
         }
         else {
             close(stack[top--]);
-            for (p--; p > pathname && p[-1] != '/'; p--);
+            for (int i = 0; pathname[i] != '\0'; i++) {
+                if (pathname[i] == '/') p = pathname + i;
+            }
             *p = '\0';
         }
     }
@@ -144,3 +150,9 @@ main(int argc, char *argv[])
     find(argv[2], argv[1]);
     exit(0);
 }
+
+// TODO
+    // make find() the coordinator/manager
+    // main will parse raw data into something better formatted, make sure input is valid on quick glance
+    // recursive_search() will do work of searching directory recursively
+    // regex(str, reg) will do matching

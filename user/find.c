@@ -1,15 +1,19 @@
 #include "kernel/types.h"
 #include "kernel/fcntl.h"
+#include "kernel/param.h"
 #include "kernel/fs.h"
 #include "kernel/stat.h"
 #include "user/user.h"
 
 #define MAX_STACK_SIZE 15
 #define MAX_PATHNAME_SIZE 512
+#define MAX_ARG_SIZE 64
 
 void
-find(const char* name, const char* dir)
+find(const char* name, const char* dir, int argc, char* argv[])
 {
+    char* pargs[MAXARG];
+    char args[MAXARG][MAX_ARG_SIZE];
     int stack[MAX_STACK_SIZE], top = -1, fd;
     char pathname[MAX_PATHNAME_SIZE], *p = pathname, *prev_p = pathname;
     struct stat st;
@@ -37,6 +41,23 @@ find(const char* name, const char* dir)
     memmove(pathname, dir, strlen(dir));
     for (p += strlen(dir), *p = '\0'; p > pathname + 1 && p[-1] == '/'; *--p = '\0');
 
+    if (argc + 2 > MAXARG) {
+        fprintf(2, "error: too many arguments: %d\n", argc);
+        exit(1);
+    }
+    for (int l, i = 0; i < argc; i++) {
+        l = strlen(argv[i]);
+        if (l + 1 > MAX_ARG_SIZE) {
+            fprintf(2, "error: execute argument to large: %s\n", argv[i]);
+            exit(1);
+        }
+        strcpy(args[i], argv[i]);
+        args[i][l] = '\0';
+        pargs[i] = args[i];
+    }
+    pargs[argc] = args[argc];
+    pargs[argc + 1] = 0;
+
     while (top >= 0) {
         if (read(stack[top], &de, sizeof(de)) == sizeof(de)) {
             if (de.name[0] == '.' || de.inum == 0) continue;
@@ -58,8 +79,27 @@ find(const char* name, const char* dir)
             p += strlen(de_name);
             *p = '\0';
 
-            if (strcmp(de_name, name) == 0) {
+            if (argc <= 0 && strcmp(de_name, name) == 0) {
                 printf("%s\n", pathname);
+            }
+            if (argc > 0 && strcmp(de_name, name) == 0) {
+                int id = fork();
+                if (id < 0) {
+                    fprintf(2, "error: couldn't fork\n");
+                } else if (id == 0) {
+                    int len = strlen(pathname);
+                    if (len + 1 > MAX_ARG_SIZE) {
+                        fprintf(2, "error: pathname to large for exec arg\n");
+                    } else {
+                        strcpy(args[argc], pathname);
+                        args[argc][len] = '\0';
+                        exec(pargs[0], pargs);
+                    }
+                } else {
+                    if (wait(0) < 0) {
+                        fprintf(2, "error: child exit error\n");
+                    }
+                }
             }
 
             if ((fd = open(pathname, O_RDONLY)) == -1 || fstat(fd, &st) == -1) {
@@ -143,16 +183,16 @@ find(const char* name, const char* dir)
 int
 main(int argc, char *argv[])
 {
-    if (argc < 3){
-        fprintf(2, "usage: find <starting-directory> <filename>\n");
+    if (argc < 3 || argc == 4 || (argc > 4 && strcmp(argv[3], "-exec") != 0)){
+        fprintf(2, "usage: find <starting-directory> <filename> [-exec <cmd> [arg0, ...]]\n");
         exit(1);
     }
-    find(argv[2], argv[1]);
+
+    if (argc == 3){
+        find(argv[2], argv[1], 0, 0);
+    } else{
+        find(argv[2], argv[1], argc - 4, &argv[4]);
+    }
+
     exit(0);
 }
-
-// TODO
-    // make find() the coordinator/manager
-    // main will parse raw data into something better formatted, make sure input is valid on quick glance
-    // recursive_search() will do work of searching directory recursively
-    // regex(str, reg) will do matching

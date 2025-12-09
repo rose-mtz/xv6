@@ -200,6 +200,7 @@ UPROGS=\
 	$U/_find\
 	$U/_sandbox\
 	$U/_uptime\
+	$U/_tee\
 
 
 

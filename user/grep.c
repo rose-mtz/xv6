@@ -70,6 +70,7 @@ int matchhere(char*, char*);
 int matchstar(int, char*, char*);
 int matchplus(int, char*, char*);
 int matchqmark(char*, char*);
+int matchescape(int, char*, char*);
 
 int
 match(char *re, char *text)
@@ -88,6 +89,8 @@ int matchhere(char *re, char *text)
 {
   if(re[0] == '\0')
     return 1;
+  if(re[0] == '\\')
+    return matchescape(re[1], re+2, text);
   if(re[1] == '*')
     return matchstar(re[0], re+2, text);
   if(re[1] == '+')
@@ -125,4 +128,11 @@ int matchplus(int c, char *re, char *text)
 int matchqmark(char *re, char *text)
 {
   return matchhere(re, text) || (*text!='\0' && matchhere(re,text+1)); // a ? matches zero or one character
+}
+
+// matchescape: search for \cre at beginning of text
+int matchescape(int c, char *re, char *text)
+{
+  // note: re pointer is invalid if c is null, since c is the end of the entire regex
+  return (c!='\0' && c==*text && matchhere(re,text+1));
 }

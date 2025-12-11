@@ -68,6 +68,7 @@ main(int argc, char *argv[])
 
 int matchhere(char*, char*);
 int matchstar(int, char*, char*);
+int matchplus(int, char*, char*);
 
 int
 match(char *re, char *text)
@@ -88,6 +89,8 @@ int matchhere(char *re, char *text)
     return 1;
   if(re[1] == '*')
     return matchstar(re[0], re+2, text);
+  if(re[1] == '+')
+    return matchplus(re[0], re+2, text);
   if(re[0] == '$' && re[1] == '\0')
     return *text == '\0';
   if(*text!='\0' && (re[0]=='.' || re[0]==*text))
@@ -105,3 +108,12 @@ int matchstar(int c, char *re, char *text)
   return 0;
 }
 
+// matchplus: search for c+re at beginning of text
+int matchplus(int c, char *re, char *text)
+{
+  while(*text!='\0' && (*text++==c || c=='.')){ // a + matches one or more instances
+    if(matchhere(re, text))
+      return 1;
+  }
+  return 0;
+}

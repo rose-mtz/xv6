@@ -69,6 +69,7 @@ main(int argc, char *argv[])
 int matchhere(char*, char*);
 int matchstar(int, char*, char*);
 int matchplus(int, char*, char*);
+int matchqmark(char*, char*);
 
 int
 match(char *re, char *text)
@@ -91,6 +92,8 @@ int matchhere(char *re, char *text)
     return matchstar(re[0], re+2, text);
   if(re[1] == '+')
     return matchplus(re[0], re+2, text);
+  if(re[0] == '?')
+    return matchqmark(re+1, text);
   if(re[0] == '$' && re[1] == '\0')
     return *text == '\0';
   if(*text!='\0' && (re[0]=='.' || re[0]==*text))
@@ -116,4 +119,10 @@ int matchplus(int c, char *re, char *text)
       return 1;
   }
   return 0;
+}
+
+// matchqmark: search for ?re at beginning of text
+int matchqmark(char *re, char *text)
+{
+  return matchhere(re, text) || (*text!='\0' && matchhere(re,text+1)); // a ? matches zero or one character
 }

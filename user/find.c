@@ -10,7 +10,7 @@
 #define MAX_ARG_SIZE 64
 
 void
-find(const char* name, const char* dir, int argc, char* argv[])
+find(char* pattern, const char* dir, int argc, char* argv[])
 {
     char* pargs[MAXARG];
     char args[MAXARG][MAX_ARG_SIZE];
@@ -79,10 +79,10 @@ find(const char* name, const char* dir, int argc, char* argv[])
             p += strlen(de_name);
             *p = '\0';
 
-            if (argc <= 0 && strcmp(de_name, name) == 0) {
+            if (argc <= 0 && match(pattern, pathname)) {
                 printf("%s\n", pathname);
             }
-            if (argc > 0 && strcmp(de_name, name) == 0) {
+            if (argc > 0 && match(pattern, pathname)) {
                 int id = fork();
                 if (id < 0) {
                     fprintf(2, "error: couldn't fork\n");
@@ -184,7 +184,7 @@ int
 main(int argc, char *argv[])
 {
     if (argc < 3 || argc == 4 || (argc > 4 && strcmp(argv[3], "-exec") != 0)){
-        fprintf(2, "usage: find <starting-directory> <filename> [-exec <cmd> [arg0, ...]]\n");
+        fprintf(2, "usage: find <starting-directory> <pattern> [-exec <cmd> [arg0, ...]]\n");
         exit(1);
     }
 

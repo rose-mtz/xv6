@@ -105,3 +105,18 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_interpose(void)
+{
+  struct proc* p = myproc();
+
+  argint(0, &p->mask);
+  if (argstr(1, p->exemptpath, sizeof p->exemptpath) < 0) {
+    printf("%s: error getting interpose path argument\n", p->name);
+    p->exemptpath[0] = '\0';
+    return -1;
+  }
+
+  return 0;
+}

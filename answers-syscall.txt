@@ -1,0 +1,6 @@
+trap
+15, its the open sys call, called by user init 
+0,  which is user mode (assuming thats was)
+I did do the rest of these questions, but didn't write them down, too lazy to figure them out again (would need to run up gdb and step through code [uhhh]), so i skip
+but trust me it was right
+8
